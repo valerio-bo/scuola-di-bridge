@@ -37,7 +37,8 @@
       return `<div class="${cl}">` + (o.gioco ? `<button data-carta="${c}" class="${faccia(c)}</button>` : `<div role="img" class="${faccia(c)}</div>`) + '</div>';
     }).join('') + '</div>').join('');
   }
-  const presa = (t, vince) => '<div class="presa">' + t.map(([p, c]) => `<div class="p${p}"><div role="img" class="${faccia(c, p === vince ? 'vince' : '')}</div></div>`).join('') + '</div>';
+  const presa = (t, vince) => '<div class="presa">' + t.map(([p, c], i) => `<div class="p${p}">${i ? '' : '<b class="gett">Primo</b>'}<div role="img" class="${faccia(c, p === vince ? 'vince' : '')}</div></div>`).join('') + '</div>';
+  const nomiAsta = maz => POSTI.map((p, i) => (i === maz ? `<span class="pm">${p} 1°</span>` : `<span>${p}</span>`)).join('');
   const quadroPresa = (t, v) => `<div class="quadro tr"><div class="ns">Nord</div><div class="o">Ovest</div>${presa(t, v)}<div class="e">Est</div><div class="ns">Sud</div></div>`;
   const pannello = m => '<div class="pan">' + [3, 2, 1, 0].map(s => {
     const v = m.filter(c => B.semeDi(c) === s).sort((a, b) => b - a).map(c => B.RANGHI[c % 13]);
@@ -108,7 +109,7 @@
       } else {
         const N = B.manoDaTesto(e.nord), S = B.manoDaTesto(e.sud);
         if (passo) chi = (e.mazziere + passo - 1) % 4;
-        tavolo = `<div class="et">Nord, ${B.punti(N)} punti</div>${mano(N)}<div class="asta">${POSTI.map(p => `<span>${p}</span>`).join('')}${'<i></i>'.repeat(e.mazziere)}${e.mosse.slice(0, passo).map(x => `<b>${f(B.nomeDich(B.dich(x[0])))}</b>`).join('')}</div>${mano(S)}<div class="et">Sud, ${B.punti(S)} punti</div>`;
+        tavolo = `<div class="et">Nord, ${B.punti(N)} punti</div>${mano(N)}<div class="asta">${nomiAsta(e.mazziere)}${'<i></i>'.repeat(e.mazziere)}${e.mosse.slice(0, passo).map(x => `<b>${f(B.nomeDich(B.dich(x[0])))}</b>`).join('')}</div>${mano(S)}<div class="et">Sud, ${B.punti(S)} punti</div>`;
       }
       let com = f(e.intro);
       if (passo) {
@@ -172,7 +173,7 @@
       const L = LIVELLI[n], es = n % 10 === 9;
       if (!aperto(n)) { location.hash = 'livelli'; return; }
       pag.innerHTML = `<div class="foglio"><div class="testa"><a class="b" href="#livelli">Tutti i livelli</a>${icS(stelle(n))}</div><p class="sotto" style="margin:22px 0 2px">Livello ${n + 1}, ${GRUPPI[Math.floor(n / 10)][0]}</p><h1>${f(L.t)}</h1><p style="margin-top:10px">${f(L.d)}</p>
-        <ul><li>${L.m.length} mani, ${L.m.reduce((a, m) => a + m.mom.length, 0)} decisioni.</li><li>${es ? 'Prova finale: niente suggerimenti. Se la superi si apre il gruppo seguente.' : 'Il pulsante Aiuto dà un suggerimento, ma dimezza i punti di quella decisione.'}</li><li>Tre stelle dal 90% dei punti, due dal 70%, una dal 50%.</li></ul>
+        <ul><li>${L.m.length} mani, ${L.m.reduce((a, m) => a + m.mom.length, 0)} decisioni.</li><li>Il gettone Primo indica chi ha iniziato la presa. Quando il gioco va avanti da solo, premi Prossima presa per continuare o Salta per arrivare alla tua scelta.</li><li>${es ? 'Prova finale: niente suggerimenti. Se la superi si apre il gruppo seguente.' : 'Il pulsante Aiuto dà un suggerimento, ma dimezza i punti di quella decisione.'}</li><li>Tre stelle dal 90% dei punti, due dal 70%, una dal 50%.</li></ul>
         <div class="fila"><button class="b primo" id="via" style="flex:1">Comincia</button></div></div>`;
       $('#via').onclick = () => partita(L.m, { n, es, titolo: `Livello ${n + 1}` });
     }
@@ -192,7 +193,7 @@
       P.d = d;
       const [, ns, eo] = B.zonaBoard(d.n);
       P.g = new B.Smazzata(d.m.map(B.manoDaTesto), d.z, ns, eo, d.n);
-      P.pos = 0; P.q = 0; P.mom = null; P.esito = null; P.sel = null; P.aiuto = false; P.fine = false; P.tieni = false;
+      P.pos = 0; P.q = 0; P.mom = null; P.esito = null; P.sel = null; P.aiuto = false; P.fine = P.tieni = P.stop = P.visto = false;
       passo();
     }
     function applica(k) {
@@ -205,9 +206,12 @@
       const m = P.d.mom[P.q];
       if (!m) { while (P.pos < P.d.a.length) applica(); P.fine = true; disegna(); riepilogo(); return; }
       while (veloce && P.pos < m.i) applica();
+      if (veloce) P.tieni = P.tieni && m.k === 'q';
+      const inizio = P.g.fase === 'gioco' && P.pos === P.d.a.length && !P.visto;
+      if ((P.tieni && !(P.pos === m.i && m.k === 'q')) || (inizio && P.pos !== m.i)) { P.stop = true; disegna(); return; }
       if (P.pos === m.i) { if (m.k !== 'q') P.tieni = false; P.mom = m; P.esito = null; P.sel = null; P.aiuto = false; disegna(); return; }
       disegna();
-      dopo(P.tieni ? 1100 : P.g.fase === 'licita' ? 550 : 700, () => { applica(); passo(); });
+      dopo(P.g.fase === 'licita' ? 550 : 700, () => { applica(); passo(); });
     }
     function rispondi(x) {
       const m = P.mom;
@@ -296,7 +300,7 @@
       const vedi = p => { const a = m && m.k === 'c' && !e && m.u === p; return `<div class="righe">${mano(mani[p], { at, gioco: a, legali: a ? g.legali() : null, su: a ? P.sel : null, dueRighe: due })}</div>`; };
       const visN = fineM || (gioco && (g.dichiarante === 0 || (g.dichiarante === 2 && g.mortoVisibile())));
       const lat = p => (fineM || (g.mortoVisibile() && p === g.morto) ? et(p) + pannello(mani[p]) : et(p) + '<div class="pila">' + '<div class="f dorso"></div>'.repeat(mani[p].length) + '</div>');
-      const asta = '<div class="asta">' + POSTI.map(p => `<span>${p}</span>`).join('') + '<i></i>'.repeat(g.asta.mazziere) + g.asta.chiamate.map((c, i) => `<button data-d="${i}">${f(B.nomeDich(c))}</button>`).join('') + (g.fase === 'licita' ? '<b>?</b>' : '') + '</div>';
+      const asta = '<div class="asta">' + nomiAsta(g.asta.mazziere) + '<i></i>'.repeat(g.asta.mazziere) + g.asta.chiamate.map((c, i) => `<button data-d="${i}">${f(B.nomeDich(c))}</button>`).join('') + (g.fase === 'licita' ? '<b>?</b>' : '') + '</div>';
       const tavolo = P.tieni || (m && m.k === 'q' && !g.presa.length && g.prese.length) ? g.prese[g.prese.length - 1] : null;
       const trick = tavolo ? presa(tavolo[1], m && m.k === 'q' && m.nv && !e ? null : tavolo[0]) : presa(g.presa);
       let centro, voce;
@@ -305,26 +309,29 @@
         const op = m.o.map((x, i) => `<button data-r="${i}"${e ? ' disabled' : ''} class="${e ? (i === m.g ? 'ok' : i === e.x ? 'ko' : '') : ''}">${f(m.k === 'd' ? B.nomeDich(x) : x)}</button>`).join('');
         const lungo = m.k === 'q' && m.o.some(x => x.length > 9);
         centro = (m.nv ? trick : '') + `<div class="box">${g.fase === 'licita' && !m.nv ? asta : ''}<div class="ag ${lungo ? 'uno' : m.nv ? 'quattro' : 'due4'}">${op}</div></div>`;
-        voce = m.k === 'd' ? (m.i < 1 ? 'Sei il primo a parlare: che cosa dichiari?' : 'Tocca a te: che cosa dichiari?') : m.t;
+        voce = m.k === 'd' ? (m.i < 1 ? 'Sei il primo a parlare: che cosa dichiari?' : 'Tocca a te: che cosa dichiari?') : (m.nv ? `Ha iniziato ${POSTI[tavolo[1][0][0]]}. ` : '') + m.t;
       } else {
         centro = g.fase === 'licita' ? `<div class="box">${asta}</div>` : (g.presa.length || tavolo ? trick : m ? `<p class="msg">Gioca da ${POSTI[m.u]}</p>` : '');
         if (m) {
           const serve = k.livello + 6, dich = k.dichiarante % 2 === 0;
           voce = m.tag === 'attacco' ? `Attacchi contro ${B.nomeContratto(k)} di ${POSTI[k.dichiarante]}. Che carta giochi?`
-            : `${dich ? `Servono ${serve} prese, ne avete ${g.vinte[0]}.` : `Per battere ${B.nomeContratto(k)} vi servono ${14 - serve} prese, ne avete ${g.vinte[0]}.`} Che carta giochi da ${POSTI[m.u]}?`;
-        } else voce = g.fase === 'licita' ? 'La licita va avanti...' : 'Il gioco va avanti...';
+            : `${dich ? `Servono ${serve} prese, ne avete ${g.vinte[0]}.` : `Per battere ${B.nomeContratto(k)} vi servono ${14 - serve} prese, ne avete ${g.vinte[0]}.`} ${g.presa.length ? `Ha iniziato ${POSTI[g.presa[0][0]]}. ` : ''}Che carta giochi da ${POSTI[m.u]}?`;
+        } else if (P.stop && P.tieni) { const [v, t] = g.prese[g.prese.length - 1]; voce = `Ha iniziato ${POSTI[t[0][0]]}, vince ${POSTI[v]} con ${B.nomeCarta(t.find(x => x[0] === v)[1])}. La prossima presa la inizia ${POSTI[v]}.`; }
+        else if (P.stop) voce = `Licita finita: ${B.nomeContratto(k)}, dichiarante ${POSTI[k.dichiarante]}. Inizia il gioco ${POSTI[g.turno]}.`;
+        else voce = g.fase === 'licita' ? 'La licita va avanti...' : 'Il gioco va avanti...';
       }
       if (P.aiuto && m && !e) voce = suggerisci(m);
-      const primo = fineM ? ['ri', 'Avanti'] : e ? ['av', 'Avanti'] : m && m.k === 'c' ? ['gi', P.sel === null ? 'Scegli una carta' : `Gioca ${f(B.nomeCarta(P.sel))}`, P.sel === null] : m ? ['no', 'Scegli', true] : ['sa', 'Salta'];
+      const primo = fineM ? ['ri', 'Avanti'] : e ? ['av', 'Avanti'] : m && m.k === 'c' ? ['gi', P.sel === null ? 'Scegli una carta' : `Gioca ${f(B.nomeCarta(P.sel))}`, P.sel === null] : m ? ['no', 'Scegli', true] : P.stop ? ['pr', P.tieni ? 'Prossima presa' : 'Inizia il gioco'] : ['sa', 'Salta'];
       pag.innerHTML = `<div class="gio liv"><div class="info scuro"><b>${P.o.titolo}</b><span>Mano ${P.h + 1} di ${P.mani.length}</span><span>${k ? f(B.nomeContratto(k)) + ' ' + POSTI[k.dichiarante] : 'Licita'}</span>${gioco ? `<span>${m && m.nv && !e ? '' : `Prese ${g.vinte[0]}-${g.vinte[1]}`}</span>` : ''}</div>
         <div class="tav"><div>${visN ? vedi(0) + et(0) : et(0)}</div><div class="mezzo">${g.fase === 'licita' && larg < 600 && !fineM ? '<div></div>' : `<div class="lat">${lat(3)}</div>`}<div class="centro">${centro}</div>${g.fase === 'licita' && larg < 600 && !fineM ? '<div></div>' : `<div class="lat">${lat(1)}</div>`}</div><div>${et(SUD)}${vedi(SUD)}</div></div>
         <div class="voce-m fisso${P.aiuto && m && !e ? ' oro' : ''}" aria-live="polite"><span>${f(voce)}</span></div>
         <div class="diario log"><p${P.aiuto && m && !e ? ' class="oro"' : ''}>${f(voce)}</p>${asta}</div>
-        <div class="azioni"><button class="b primo" data-z="${primo[0]}"${primo[2] ? ' disabled' : ''}>${primo[1]}</button><button class="b" data-z="su"${m && !e && !P.aiuto && !P.o.es ? '' : ' disabled'}>Aiuto</button><button class="b" data-z="li">Licita</button><button class="b" data-z="es">Esci</button></div></div>`;
+        <div class="azioni"><button class="b primo" data-z="${primo[0]}"${primo[2] ? ' disabled' : ''}>${primo[1]}</button>${P.stop ? '<button class="b" data-z="sa">Salta</button>' : `<button class="b" data-z="su"${m && !e && !P.aiuto && !P.o.es ? '' : ' disabled'}>Aiuto</button>`}<button class="b" data-z="li">Licita</button><button class="b" data-z="es">Esci</button></div></div>`;
       const c = $('.centro'), t = $('.centro .presa');
       if (t) {
-        const alt = m && m.nv ? c.clientHeight - $('.centro .box').offsetHeight - 8 : c.clientHeight, w = Math.max(24, Math.min(66, alt / 2.98, (c.clientWidth - 12) / 3.1));
+        const alt = m && m.nv ? c.clientHeight - $('.centro .box').offsetHeight - 8 : c.clientHeight, w = Math.max(20, Math.min(66, (alt - 18) / 2.98, (c.clientWidth - 12) / 3.1));
         t.style.setProperty('--cw', w + 'px');
+        t.style.marginTop = '14px';
         t.style.setProperty('--ch', w * 1.42 + 'px');
       }
       const as = $('.box .asta');
@@ -345,7 +352,8 @@
         else if (z === 'av') prosegui();
         else if (z === 'ri') riepilogo();
         else if (z === 'su') { P.aiuto = true; disegna(); }
-        else if (z === 'sa') { P.gen++; passo(true); }
+        else if (z === 'sa') { P.gen++; P.stop = false; passo(true); }
+        else if (z === 'pr') { P.stop = P.tieni = false; P.visto = true; passo(); }
         else if (z === 'li') licita();
         else if (z === 'es') apri('<h2>Uscire dal livello?</h2><p>Le risposte di questa partita non vengono contate.</p><button class="b primo" data-a="si" style="margin-bottom:8px">Esci</button>', { si() { location.hash = 'livelli'; if (P) { ferma(); vai(); } } });
       }
@@ -567,7 +575,7 @@
     }
     const logHtml = v => v.map(([t, chi, oro]) => `<p${oro ? ' class="oro"' : ''}>${chi ? `<b>${chi}:</b> ` : ''}${f(t)}</p>`).join('');
     function astaHtml() {
-      return '<div class="asta">' + POSTI.map(p => `<span>${p}</span>`).join('') + '<i></i>'.repeat(g.asta.mazziere) +
+      return '<div class="asta">' + nomiAsta(g.asta.mazziere) + '<i></i>'.repeat(g.asta.mazziere) +
         g.asta.chiamate.map((d, i) => `<button data-d="${i}">${f(B.nomeDich(d))}</button>`).join('') + (g.fase === 'licita' ? '<b>?</b>' : '') + '</div>';
     }
     function spiegaDich(i) {
@@ -639,8 +647,9 @@
         <div class="azioni">${fine ? '<button class="b primo" data-nuova>Nuova smazzata</button>' : `<button class="b primo" id="co"${m ? '' : ' disabled'}>Consiglio</button>`}<button class="b" id="an"${storia.length ? '' : ' disabled'}>Annulla</button><button class="b" id="li">Licita</button><button class="b" id="me">Altro</button></div></div>`;
       const c = $('.centro'), t = $('.centro .presa');
       if (t) {                            // carte della presa grandi quanto lo spazio permette
-        const w = Math.max(30, Math.min(66, c.clientHeight / 2.98, (c.clientWidth - 12) / 3.1));
+        const w = Math.max(30, Math.min(66, (c.clientHeight - 18) / 2.98, (c.clientWidth - 12) / 3.1));
         t.style.setProperty('--cw', w + 'px');
+        t.style.marginTop = '14px';
         t.style.setProperty('--ch', w * 1.42 + 'px');
       }
       const di = $('.diario');

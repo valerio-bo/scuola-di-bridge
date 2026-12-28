@@ -1,5 +1,5 @@
 /* Uso senza rete: risponde subito dalla copia salvata e intanto la aggiorna. */
-const NOME = 'scuola-di-bridge-2';
+const NOME = 'scuola-di-bridge-3';
 const FILE = ['./', 'index.html', 'stile.css', 'motore.js', 'contenuti.js', 'livelli.js', 'quiz.js', 'app.js', 'worker.js', 'manifest.webmanifest', 'icona-180.png', 'icona-192.png', 'icona-512.png'];
 self.addEventListener('install', e => e.waitUntil(caches.open(NOME).then(c => c.addAll(FILE)).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(caches.keys()

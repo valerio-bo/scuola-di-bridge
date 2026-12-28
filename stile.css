@@ -79,6 +79,8 @@ button { font: inherit; color: inherit; border: 0; background: none; padding: 0;
 .presa { display: grid; grid-template: repeat(4, calc(var(--ch) * .43)) / repeat(3, calc(var(--cw) + 5px)); justify-items: center; justify-content: center; margin-bottom: calc(var(--ch) * .34); }
 .presa > div { height: var(--ch); }
 .presa .p0 { grid-area: 1 / 2; } .presa .p1 { grid-area: 2 / 3; } .presa .p2 { grid-area: 3 / 2; margin-top: calc(var(--ch) * .2); } .presa .p3 { grid-area: 2 / 1; }
+.presa > div { position: relative; } .quadro .presa { margin-top: 16px; }
+.gett { position: absolute; left: 50%; top: -15px; transform: translateX(-50%); z-index: 2; background: var(--oro); color: #2a1c00; font-size: 11px; line-height: 15px; font-weight: 700; padding: 0 6px; border-radius: 8px; box-shadow: 0 0 0 1.5px #fff; pointer-events: none; }
 .quadro { background: var(--tavolo); color: #fff; border-radius: 12px; padding: 12px; }
 .quadro.tr { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 4px 8px; font-weight: 600; font-size: 15px; text-align: center; max-width: 380px; }
 .quadro.tr .o { text-align: right; } .quadro.tr .e { text-align: left; } .quadro.tr .ns { grid-column: 1 / 4; }
@@ -111,6 +113,7 @@ button { font: inherit; color: inherit; border: 0; background: none; padding: 0;
 .box .b { min-height: 40px; padding: 4px 12px; }
 .asta { display: grid; grid-template-columns: repeat(4, 1fr); font-size: 15px; line-height: 1.4; text-align: center; background: #fff; border-radius: 7px; padding: 3px; max-height: 92px; overflow-y: auto; }
 .asta span { position: sticky; top: -3px; background: #fff; color: var(--tenue); font-size: 13px; font-weight: 600; line-height: 1.6; }
+.asta .pm { background: var(--oro); color: #2a1c00; border-radius: 6px; justify-self: center; padding: 0 6px; }
 .asta button { min-height: 22px; border-radius: 5px; } .asta button:active { background: var(--oro-ch); }
 .voce-m { background: #fff; border: 0; width: 100%; text-align: left; padding: 6px 12px; font-size: 15px; line-height: 1.32; height: 72px; overflow: hidden; display: block; }
 .voce-m > span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
